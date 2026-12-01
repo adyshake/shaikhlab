@@ -88,8 +88,11 @@ in {
   services.nginx.virtualHosts.${domain} = {
     forceSSL = true;
     useACMEHost = "adnanshaikh.com";
+    # Stream uploads to Immich. Buffered bodies land in /tmp, which is the
+    # RAM-backed root, and one multi-GB video fills the nginx memory cap.
     extraConfig = ''
       client_max_body_size 0;
+      proxy_request_buffering off;
       proxy_read_timeout 600s;
       proxy_send_timeout 600s;
       send_timeout 600s;

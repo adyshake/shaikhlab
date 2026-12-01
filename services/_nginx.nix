@@ -19,12 +19,15 @@
 
   # nginx terminates every vhost, including jail origins. Cap it so a
   # public flood cannot take the rest of the host with it.
-  # 384M/512M was below typical proxy-buffer/shmem use (Immich, Navidrome,
-  # ABS); the worker then stalls in cgroup reclaim and every HTTPS vhost
-  # times out. TimeoutStopSec: a reclaim-stuck worker ignores SIGTERM.
+  # No MemoryHigh: request bodies buffered to /tmp are tmpfs pages, and with
+  # swap off the kernel cannot reclaim them. Over MemoryHigh the worker
+  # sleeps in reclaim forever and every HTTPS vhost times out (384M in
+  # September, 2G in December). MemoryMax OOM-kills instead and
+  # Restart=always brings nginx back in 10s. Vhosts that take large uploads
+  # must set proxy_request_buffering off.
+  # TimeoutStopSec: a reclaim-stuck worker ignores SIGTERM.
   systemd.services.nginx.serviceConfig = {
     MemoryMax = "3G";
-    MemoryHigh = "2G";
     MemorySwapMax = "0";
     CPUQuota = "200%";
     TasksMax = 256;

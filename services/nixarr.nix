@@ -867,7 +867,9 @@ in {
           proxyWebsockets = true;
           proxyPass = "http://127.0.0.1:${toString config.nixarr.audiobookshelf.port}";
           extraConfig = ''
+            # Stream uploads: a buffered body would sit on the tmpfs root.
             client_max_body_size 5G;
+            proxy_request_buffering off;
             proxy_read_timeout 86400s;
             proxy_send_timeout 86400s;
           '';
