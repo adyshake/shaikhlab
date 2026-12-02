@@ -244,8 +244,10 @@ in {
               }
               {
                 trash_ids = [
-                  "47435ece6b99a0b477caf360e79ba0bb"
-                  "9b64dff695c2115facf1b6ea59c9bd07"
+                  "47435ece6b99a0b477caf360e79ba0bb" # x265 (HD)
+                  "9b64dff695c2115facf1b6ea59c9bd07" # x265 (no HDR/DV)
+                  "9c11cd3f07101cdba90a2d81cf0e56b4" # LQ
+                  "e2315f990da2e2cbfc9fa5b7a6fcfe48" # LQ (Release Title)
                 ];
                 assign_scores_to = [
                   {
@@ -292,10 +294,24 @@ in {
                 trash_ids = [
                   "dc98083864ea246d05a42df0d05f81cc" # x265 (HD)
                   "839bea857ed2c0a8e084f3cbdbd65ecb" # x265 (no HDR/DV)
+                  "90a6f9a284dff5103f6346090e6280c8" # LQ
+                  "e204b80c87be9497a8a6eaff48f72905" # LQ (Release Title)
                 ];
                 assign_scores_to = [
                   {
                     name = "HD Blueray + WEB";
+                    score = 0;
+                  }
+                  {
+                    name = "1080p then 4K";
+                    score = 0;
+                  }
+                  {
+                    name = "Remux + WEB 1080p";
+                    score = 0;
+                  }
+                  {
+                    name = "UHD Bluray + WEB";
                     score = 0;
                   }
                 ];
