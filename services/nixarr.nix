@@ -121,6 +121,7 @@ in {
           hdFloors
           ++ [
             ({name = "Bluray-1080p Remux";} // floor1080 // {max = 200; preferred = 160;})
+            ({name = "HDTV-2160p";} // cap 220 160)
             ({name = "WEBRip-2160p";} // cap 220 160)
             ({name = "WEBDL-2160p";} // cap 220 160)
             ({name = "Bluray-2160p";} // cap 280 200)
@@ -130,7 +131,7 @@ in {
           hdFloors
           ++ [
             ({name = "Remux-1080p";} // floor1080)
-            ({name = "HDTV-2160p";} // floorUhd)
+            ({name = "HDTV-2160p";} // cap 280 180)
             ({name = "WEBRip-2160p";} // cap 280 180)
             ({name = "WEBDL-2160p";} // cap 280 180)
             ({name = "Bluray-2160p";} // cap 350 220)
@@ -138,24 +139,26 @@ in {
           ];
 
         # Same-resolution sources are grouped so quality does not trump
-        # a well-seeded WEB-DL. Radarr then ranks by CF score (original
+        # a well-seeded WEB-DL. *arr then ranks by CF score (original
         # language preferred, not English dubs) and seeders. Remux is
         # omitted — that is the 80GB path.
         resolutionLadder = [
           {
-            name = "1080p";
-            qualities = ["Bluray-1080p" "WEBDL-1080p" "WEBRip-1080p"];
+            name = "2160p";
+            qualities = ["Bluray-2160p" "WEBDL-2160p" "WEBRip-2160p" "HDTV-2160p"];
           }
           {
-            name = "2160p";
-            qualities = ["Bluray-2160p" "WEBDL-2160p" "WEBRip-2160p"];
+            name = "1080p";
+            qualities = ["Bluray-1080p" "WEBDL-1080p" "WEBRip-1080p" "HDTV-1080p"];
           }
           {
             name = "720p";
-            qualities = ["Bluray-720p" "WEBDL-720p" "WEBRip-720p"];
+            qualities = ["Bluray-720p" "WEBDL-720p" "WEBRip-720p" "HDTV-720p"];
           }
-          {name = "HDTV-1080p";}
-          {name = "HDTV-720p";}
+          {
+            name = "480p";
+            qualities = ["Bluray-480p" "WEBDL-480p" "WEBRip-480p" "DVD"];
+          }
         ];
         movieLadder = name: {
           inherit name;
@@ -165,7 +168,7 @@ in {
           min_format_score = -200;
           upgrade = {
             allowed = true;
-            until_quality = "1080p";
+            until_quality = "2160p";
             until_score = 10000;
           };
           qualities = resolutionLadder;
@@ -217,6 +220,12 @@ in {
                 name = "WEB-1080p";
                 reset_unmatched_scores.enabled = true;
                 min_format_score = -200;
+                upgrade = {
+                  allowed = true;
+                  until_quality = "2160p";
+                  until_score = 10000;
+                };
+                qualities = resolutionLadder;
               }
             ];
 
@@ -225,7 +234,6 @@ in {
               {
                 trash_ids = [
                   "85c61753df5da1fb2aab6f2a47426b09" # BR-DISK
-                  "9c11cd3f07101cdba90a2d81cf0e56b4" # LQ
                 ];
                 assign_scores_to = [
                   {
@@ -250,7 +258,7 @@ in {
           };
         };
         radarr = {
-          # 1080p first, then size-capped 4K, then 720p. Existing
+          # Size-capped 4K first, then 1080p, 720p, 480p. Existing
           # remux/HD profile names are kept so Recyclarr adopts them.
           movies = {
             base_url = "https://radarr.adnanshaikh.com";
