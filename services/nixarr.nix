@@ -514,7 +514,7 @@ in {
     #       Hardware acceleration: VAAPI (/dev/dri/renderD128)
     #       Hardware decoding: H264, HEVC, HEVC 10bit, MPEG2, VC1, VP9, VP9 10bit
     #       Enable hardware encoding + Allow encoding in HEVC format
-    #       Enable tone mapping (Vulkan/libplacebo), Enable throttling
+    #       Enable tone mapping (Vulkan/libplacebo), Throttle transcodes
     #   - Dashboard -> Networking -> Known Proxies: 127.0.0.1
     jellyfin.serviceConfig.PrivateUsers = lib.mkForce false;
 
