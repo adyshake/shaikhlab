@@ -32,17 +32,6 @@
       exec ${pkgs.python3}/bin/python3 ${./nixarr/jellyfin-stale-movies.py}
     '';
   };
-
-  # Reconcile Jellyfin encoding.xml (AMD VA-API + Vulkan tone-mapping)
-  # and network.xml (nginx KnownProxies) before startup.
-  jellyfinConfigure = pkgs.writeShellApplication {
-    name = "jellyfin-configure";
-    runtimeInputs = [pkgs.python3];
-    text = ''
-      export JELLYFIN_CONFIG_DIR=${lib.escapeShellArg "${config.nixarr.stateDir}/jellyfin/config"}
-      exec ${pkgs.python3}/bin/python3 ${./nixarr/jellyfin-configure.py}
-    '';
-  };
 in {
   imports = [
     ./_acme.nix
@@ -516,12 +505,18 @@ in {
 
     # Keep supplementary groups (`media`, `render`, `video`) so Jellyfin
     # can open `/dev/dri/renderD128` + `/dev/dri/card*` for AMD VA-API
-    # transcoding and Vulkan HDR tone-mapping, and reconcile encoding.xml
-    # + network.xml before start.
-    jellyfin = {
-      preStart = lib.getExe jellyfinConfigure;
-      serviceConfig.PrivateUsers = lib.mkForce false;
-    };
+    # transcoding and Vulkan HDR tone-mapping.
+    #
+    # Remaining settings are configured in the Jellyfin web UI
+    # (watch.adnanshaikh.com, persisted under /var/lib/nixarr/jellyfin/config):
+    #   - BIOS (MC12-LE0 F18): AMD CBS -> NBIO -> GFX -> UMA_SPECIFIED (1G)
+    #   - Dashboard -> Playback -> Transcoding:
+    #       Hardware acceleration: VAAPI (/dev/dri/renderD128)
+    #       Hardware decoding: H264, HEVC, HEVC 10bit, MPEG2, VC1, VP9, VP9 10bit
+    #       Enable hardware encoding + Allow encoding in HEVC format
+    #       Enable tone mapping (Vulkan/libplacebo), Enable throttling
+    #   - Dashboard -> Networking -> Known Proxies: 127.0.0.1
+    jellyfin.serviceConfig.PrivateUsers = lib.mkForce false;
 
     # nixarr sandboxes ABS to its stateDir (ProtectSystem=strict). Allow
     # the library so folder watch / podcast downloads / metadata embeds
