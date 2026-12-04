@@ -32,6 +32,17 @@
       exec ${pkgs.python3}/bin/python3 ${./nixarr/jellyfin-stale-movies.py}
     '';
   };
+
+  # Reconcile Jellyfin encoding.xml (AMD VA-API + Vulkan tone-mapping)
+  # and network.xml (nginx KnownProxies) before startup.
+  jellyfinConfigure = pkgs.writeShellApplication {
+    name = "jellyfin-configure";
+    runtimeInputs = [pkgs.python3];
+    text = ''
+      export JELLYFIN_CONFIG_DIR=${lib.escapeShellArg "${config.nixarr.stateDir}/jellyfin/config"}
+      exec ${pkgs.python3}/bin/python3 ${./nixarr/jellyfin-configure.py}
+    '';
+  };
 in {
   imports = [
     ./_acme.nix
@@ -71,8 +82,7 @@ in {
     # /var/lib/nixarr/jellyfin (DB rewrite is not rollback-able from a
     # generation), drop third-party plugins, update Infuse/InfuseSync
     # (>=1.5.3). After: full library scan, then reinstall official plugins.
-    # Add proxyWebsockets on watch.adnanshaikh.com when shipping. Pin the
-    # package so autoUpgrade cannot migrate the DB on a lock bump.
+    # Pin the package so autoUpgrade cannot migrate the DB on a lock bump.
     jellyfin.enable = true;
     # Player (host network, like Jellyfin / Navidrome). First visit
     # listen.adnanshaikh.com, create the admin user, add a library
@@ -504,6 +514,15 @@ in {
       serviceConfig.PrivateUsers = lib.mkForce false;
     };
 
+    # Keep supplementary groups (`media`, `render`, `video`) so Jellyfin
+    # can open `/dev/dri/renderD128` + `/dev/dri/card*` for AMD VA-API
+    # transcoding and Vulkan HDR tone-mapping, and reconcile encoding.xml
+    # + network.xml before start.
+    jellyfin = {
+      preStart = lib.getExe jellyfinConfigure;
+      serviceConfig.PrivateUsers = lib.mkForce false;
+    };
+
     # nixarr sandboxes ABS to its stateDir (ProtectSystem=strict). Allow
     # the library so folder watch / podcast downloads / metadata embeds
     # can write, same as Navidrome reading library/music.
@@ -793,25 +812,15 @@ in {
     };
   };
 
-  nixpkgs.config.packageOverrides = pkgs: {
-    intel-vaapi-driver = pkgs.intel-vaapi-driver.override {enableHybridCodec = true;};
-  };
-
-  hardware.graphics = {
-    enable = true;
-    extraPackages = with pkgs; [
-      intel-compute-runtime # OpenCL filter support (hardware tonemapping and subtitle burn-in)
-      intel-media-driver
-      libvdpau-va-gl
-      intel-vaapi-driver
-      libva-vdpau-driver
-    ];
-  };
+  # AMD Ryzen 5 PRO 4650G (Renoir) iGPU: Mesa provides radeonsi VA-API
+  # and RADV Vulkan (zero-copy HDR tone-mapping via libplacebo).
+  hardware.graphics.enable = true;
 
   environment.systemPackages = with pkgs;
     [
-      # To enable `intel_gpu_top`
-      intel-gpu-tools
+      # Inspect VA-API codecs (`vainfo`) and AMD GPU load (`radeontop`)
+      libva-utils
+      radeontop
       # because nixarr does not include it by default
       wireguard-tools
     ]
@@ -824,7 +833,13 @@ in {
         useACMEHost = "adnanshaikh.com";
         locations."/" = {
           recommendedProxySettings = true;
+          proxyWebsockets = true;
           proxyPass = "http://127.0.0.1:8096";
+          extraConfig = ''
+            # Do not buffer video streams / live ffmpeg transcodes into
+            # nginx RAM or the tmpfs root.
+            proxy_buffering off;
+          '';
         };
       };
 
@@ -919,7 +934,7 @@ in {
   users.users.prowlarr.extraGroups = ["media"];
   users.users.lidarr.extraGroups = ["media"];
   users.users.transmission.extraGroups = ["media"];
-  users.users.jellyfin.extraGroups = ["media"];
+  users.users.jellyfin.extraGroups = ["media" "render" "video"];
   users.users.navidrome.extraGroups = ["media"];
   users.users.audiobookshelf.extraGroups = ["media"];
 
