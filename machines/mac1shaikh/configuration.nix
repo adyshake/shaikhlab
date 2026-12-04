@@ -50,6 +50,7 @@ in {
           ./../../modules/home-manager/librewolf/default.nix
           ./../../modules/home-manager/fonts.nix
           ./../../modules/home-manager/git.nix
+          ./../../modules/home-manager/xournalpp.nix
         ];
       };
     };
