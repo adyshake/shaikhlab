@@ -62,11 +62,12 @@ in {
       captcha_enabled = false;
       popular_enabled = false;
       admins = [vars.userName];
-      # Video.js VHS defaults to 30s/60s ahead; buffer 5-10 min ahead
-      # (roughly the browser MSE SourceBuffer ceiling at 1080p).
+      # Video.js VHS defaults to 30s/60s ahead. 60s/120s buffers further
+      # ahead without hitting browser MSE SourceBuffer quota eviction
+      # (300s+ triggers QuotaExceededError stutter in Video.js VHS).
       videojs = {
-        goal_buffer_length = 300;
-        max_goal_buffer_length = 600;
+        goal_buffer_length = 60;
+        max_goal_buffer_length = 120;
       };
       # Blank homepage is the search page. An empty feed menu leaves both
       # slots on Search; the preferences form drops blank entries.
