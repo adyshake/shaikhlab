@@ -67,7 +67,18 @@ in {
     };
   };
 
-  services.postgresql.dataDir = "/data/postgresql/${pgSchema}";
+  services.postgresql = {
+    dataDir = "/data/postgresql/${pgSchema}";
+    # Shared cluster (Immich + Nextcloud + Invidious) on 30 GiB RAM + SSD RAID5.
+    settings = {
+      shared_buffers = "2GB";
+      effective_cache_size = "8GB";
+      work_mem = "16MB";
+      maintenance_work_mem = "256MB";
+      random_page_cost = 1.1;
+      effective_io_concurrency = 200;
+    };
+  };
 
   services.redis.servers.immich.logLevel = "warning";
 
