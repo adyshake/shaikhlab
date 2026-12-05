@@ -167,12 +167,6 @@
       installation_mode = "force_installed";
       default_area = "menupanel";
     };
-    # Terms of Service; Didn't Read
-    "jid0-3GUEt1r69sQNSrca5p8kx9Ezc3U@jetpack" = {
-      install_url = "https://addons.mozilla.org/firefox/downloads/latest/terms-of-service-didnt-read/latest.xpi";
-      installation_mode = "force_installed";
-      default_area = "navbar";
-    };
     # LibRedirect
     "7esoorv3@alefvanoon.anonaddy.me" = {
       install_url = "https://addons.mozilla.org/firefox/downloads/latest/libredirect/latest.xpi";
