@@ -65,6 +65,7 @@ in {
       # Blank homepage is the search page. An empty feed menu leaves both
       # slots on Search; the preferences form drops blank entries.
       default_user_preferences = {
+        autoplay = true;
         continue_autoplay = false;
         related_videos = false;
         search_privacy = true;
