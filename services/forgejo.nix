@@ -157,8 +157,9 @@ in {
       recommendedProxySettings = true;
       proxyPass = "http://127.0.0.1:${toString httpPort}";
       extraConfig = ''
-        # Git push of large repos / LFS objects.
+        # Stream large git pushes / LFS objects instead of buffering in tmpfs.
         client_max_body_size 512M;
+        proxy_request_buffering off;
         # Long-running git ops (clone of a big repo, fetch with delta resolution).
         proxy_read_timeout 3600s;
         proxy_send_timeout 3600s;
