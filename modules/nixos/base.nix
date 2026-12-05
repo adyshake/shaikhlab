@@ -11,13 +11,22 @@
     ./_packages.nix
   ];
 
-  boot.loader = {
-    systemd-boot = {
-      enable = true;
-      configurationLimit = 5;
+  boot = {
+    loader = {
+      systemd-boot = {
+        enable = true;
+        configurationLimit = 5;
+      };
+      efi.canTouchEfiVariables = true;
+      timeout = 10;
     };
-    efi.canTouchEfiVariables = true;
-    timeout = 10;
+    # TCP BBR keeps streaming throughput steady over high-latency / lossy
+    # cellular and international links (Tailscale -> Jellyfin/Invidious/Immich).
+    kernelModules = ["tcp_bbr"];
+    kernel.sysctl = {
+      "net.core.default_qdisc" = "fq";
+      "net.ipv4.tcp_congestion_control" = "bbr";
+    };
   };
 
   nixpkgs.config.allowUnfree = true;
