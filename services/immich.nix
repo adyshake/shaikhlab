@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   ...
 }: let
   domain = "photos.adnanshaikh.com";
@@ -20,6 +21,7 @@ in {
     port = 2283;
     openFirewall = false;
     mediaLocation = mediaDir;
+    accelerationDevices = ["/dev/dri/renderD128"];
     settings = {
       server = {
         externalDomain = "https://${domain}";
@@ -53,6 +55,11 @@ in {
       };
       map.enabled = true;
       reverseGeocoding.enabled = true;
+      ffmpeg = {
+        accel = "vaapi";
+        accelDecode = true;
+        preferredHwDevice = "/dev/dri/renderD128";
+      };
       logging = {
         enabled = true;
         level = "warn";
@@ -82,7 +89,14 @@ in {
     };
   };
 
-  systemd.services.immich-server.unitConfig.RequiresMountsFor = [mediaDir];
+  users.users.immich.extraGroups = ["render" "video"];
+
+  systemd.services.immich-server = {
+    unitConfig.RequiresMountsFor = [mediaDir];
+    # NixOS module defaults PrivateUsers=true, which strips supplementary
+    # groups (`render`, `video`) needed for `/dev/dri/renderD128`.
+    serviceConfig.PrivateUsers = lib.mkForce false;
+  };
   systemd.services.postgresql.unitConfig.RequiresMountsFor = ["/data/postgresql"];
 
   services.nginx.virtualHosts.${domain} = {
