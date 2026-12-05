@@ -62,6 +62,12 @@ in {
       captcha_enabled = false;
       popular_enabled = false;
       admins = [vars.userName];
+      # Video.js VHS defaults to 30s/60s ahead; buffer 5-10 min ahead
+      # (roughly the browser MSE SourceBuffer ceiling at 1080p).
+      videojs = {
+        goal_buffer_length = 300;
+        max_goal_buffer_length = 600;
+      };
       # Blank homepage is the search page. An empty feed menu leaves both
       # slots on Search; the preferences form drops blank entries.
       default_user_preferences = {
@@ -71,6 +77,8 @@ in {
         search_privacy = true;
         default_home = "";
         feed_menu = [];
+        quality = "dash";
+        quality_dash = "1080p";
         # Proxy streams through companion on svr1shaikh so YouTube's
         # IP-bound URLs keep working away from home / over Tailscale.
         local = true;
