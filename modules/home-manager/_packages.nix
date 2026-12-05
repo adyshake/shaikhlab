@@ -46,8 +46,8 @@
           alejandra
           gnupg1
           ffmpeg
-          nil    # Nix language server (Zed)
-          nixd   # Nix language server (Zed)
+          nil # Nix language server (Zed)
+          nixd # Nix language server (Zed)
           nixos-rebuild # need for macOS
           zola
         ]
