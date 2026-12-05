@@ -11,6 +11,15 @@
   companionKey = "${stateDir}/companion_key";
   companionEnv = "${stateDir}/companion.env";
   companionSettings = "${stateDir}/companion.json";
+  companionImage = "quay.io/invidious/invidious-companion:latest";
+
+  proxyExtraConfig = ''
+    proxy_buffering off;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_read_timeout 3600s;
+    proxy_send_timeout 3600s;
+  '';
 in {
   imports = [
     ./_nginx.nix
@@ -43,7 +52,12 @@ in {
       db.user = "invidious";
       db.dbname = "invidious";
       invidious_companion = [
-        {private_url = "http://127.0.0.1:8282/companion";}
+        {
+          private_url = "http://127.0.0.1:8282/companion";
+          # Route video segments straight to companion via nginx instead
+          # of double-hopping through the Crystal app on :3010.
+          public_url = "https://${domain}/companion";
+        }
       ];
       captcha_enabled = false;
       popular_enabled = false;
@@ -56,6 +70,9 @@ in {
         search_privacy = true;
         default_home = "";
         feed_menu = [];
+        # Proxy streams through companion on svr1shaikh so YouTube's
+        # IP-bound URLs keep working away from home / over Tailscale.
+        local = true;
       };
     };
 
@@ -83,7 +100,7 @@ in {
   virtualisation.podman.enable = true;
   virtualisation.oci-containers.backend = "podman";
   virtualisation.oci-containers.containers.invidious-companion = {
-    image = "quay.io/invidious/invidious-companion:latest";
+    image = companionImage;
     ports = ["127.0.0.1:8282:8282"];
     environmentFiles = [companionEnv];
     volumes = ["${cacheDir}:/var/tmp/youtubei.js:rw"];
@@ -103,6 +120,38 @@ in {
     ];
   };
 
+  # Companion tracks :latest on Quay and /var/lib/containers is persisted,
+  # so Podman otherwise never refreshes the image when YouTube changes
+  # player/po_token handling. Pull nightly and restart only on a new digest.
+  systemd.services.invidious-companion-update = {
+    description = "Pull latest invidious-companion image and restart if updated";
+    after = ["network-online.target" "podman-invidious-companion.service"];
+    wants = ["network-online.target"];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = pkgs.writeShellScript "invidious-companion-update" ''
+        set -euo pipefail
+        before="$(${pkgs.podman}/bin/podman image inspect --format '{{.Id}}' ${companionImage} 2>/dev/null || true)"
+        ${pkgs.podman}/bin/podman pull -q ${companionImage}
+        after="$(${pkgs.podman}/bin/podman image inspect --format '{{.Id}}' ${companionImage})"
+        if [ "$before" != "$after" ]; then
+          ${pkgs.systemd}/bin/systemctl restart podman-invidious-companion.service
+          ${pkgs.podman}/bin/podman image prune -f >/dev/null || true
+        fi
+      '';
+    };
+  };
+
+  systemd.timers.invidious-companion-update = {
+    description = "Nightly check for invidious-companion container updates";
+    wantedBy = ["timers.target"];
+    timerConfig = {
+      OnCalendar = "*-*-* 04:30:00";
+      Persistent = true;
+      RandomizedDelaySec = "15m";
+    };
+  };
+
   # hmac key, companion key, and the companion's player cache. Root is tmpfs.
   # Postgres for this app lives with the existing cluster on /data.
   # Container images live under /var/lib/containers, which is also tmpfs.
@@ -118,16 +167,18 @@ in {
   services.nginx.virtualHosts.${domain} = {
     forceSSL = true;
     useACMEHost = "adnanshaikh.com";
-    locations."/" = {
-      recommendedProxySettings = true;
-      proxyPass = "http://127.0.0.1:3010";
-      extraConfig = ''
-        proxy_buffering off;
-        proxy_http_version 1.1;
-        proxy_set_header Connection "";
-        proxy_read_timeout 3600s;
-        proxy_send_timeout 3600s;
-      '';
+    locations = {
+      "/" = {
+        recommendedProxySettings = true;
+        proxyPass = "http://127.0.0.1:3010";
+        extraConfig = proxyExtraConfig;
+      };
+      # No trailing slash on proxyPass: companion expects the /companion prefix.
+      "/companion" = {
+        recommendedProxySettings = true;
+        proxyPass = "http://127.0.0.1:8282";
+        extraConfig = proxyExtraConfig;
+      };
     };
   };
 }
