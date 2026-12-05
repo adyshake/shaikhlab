@@ -26,8 +26,8 @@ in {
     enable = true;
     hostName = domain;
     https = true;
-    # stateVersion is 23.11 and would otherwise pick Nextcloud 31.
-    package = pkgs.nextcloud32;
+    # stateVersion is 23.11 and would otherwise pick an older Nextcloud.
+    package = pkgs.nextcloud33;
     home = dataRoot;
     datadir = dataRoot;
     maxUploadSize = "8G";
@@ -45,6 +45,8 @@ in {
       overwriteprotocol = "https";
       trusted_proxies = ["127.0.0.1" "::1"];
       default_phone_region = "US";
+      # 11:00 UTC = 03:00 PST / 04:00 PDT for heavy daily background jobs.
+      maintenance_window_start = 11;
       skeletondirectory = "";
       "profile.enabled" = false;
     };
