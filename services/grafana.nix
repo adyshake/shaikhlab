@@ -150,6 +150,8 @@
   # grafana.db already has user `admin` from the old plaintext default.
   # settings.security.admin_password only applies on first create, so
   # reconcile from sops on every activation (same idea as Forgejo).
+  # grafana.service is Type=simple, so wait for /api/health first; running
+  # `grafana cli` concurrently with first-boot migrations corrupts SQLite.
   systemd.services.grafana-admin-password = {
     description = "Reset Grafana admin password from sops";
     after = ["grafana.service"];
@@ -163,12 +165,33 @@
     };
     script = ''
       set -eu
+      ready=0
+      for _ in $(seq 1 60); do
+        if ${pkgs.curl}/bin/curl -fsS http://127.0.0.1:3000/api/health >/dev/null 2>&1; then
+          ready=1
+          break
+        fi
+        sleep 1
+      done
+      if [ "$ready" -ne 1 ]; then
+        echo "grafana-admin-password: grafana did not become healthy in time" >&2
+        exit 1
+      fi
       PW=$(cat ${config.sops.secrets."grafana-admin-password".path})
       ${config.services.grafana.package}/bin/grafana cli \
         --homepath ${config.services.grafana.dataDir} \
         admin reset-admin-password "$PW"
     '';
   };
+
+  environment.persistence."/nix/persist".directories = [
+    {
+      directory = "/var/lib/grafana";
+      user = "grafana";
+      group = "grafana";
+      mode = "0700";
+    }
+  ];
 
   services.nginx = {
     virtualHosts = {
