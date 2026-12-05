@@ -388,6 +388,7 @@ in {
       Address = "127.0.0.1";
       Port = 4533;
       EnableInsightsCollector = false;
+      EnableGravatar = false;
       # Amperfy "server chooses codec" omits `format` and only sends a
       # bitrate cap. Without this, Navidrome downsamples to opus (its
       # default), which iOS often can't play. Bitrate itself is not a
