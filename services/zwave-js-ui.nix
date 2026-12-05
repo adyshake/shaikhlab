@@ -49,6 +49,7 @@ in {
     # making the security keys world-readable.
     group = "zwave-secrets";
     mode = "0440";
+    restartUnits = ["zwave-js-ui.service"];
   };
 
   users.groups.zwave-secrets = {};
@@ -70,7 +71,6 @@ in {
     BindReadOnlyPaths = lib.mkAfter [zwaveExternalSettings];
     # Join zwave-secrets so the DynamicUser can read the rendered settings file.
     SupplementaryGroups = lib.mkAfter ["zwave-secrets"];
-    restartTriggers = [config.sops.secrets."zwave-s0-legacy".sopsFile];
   };
 
   # Persist the store across reboots on this tmpfs-root host. DynamicUser +
