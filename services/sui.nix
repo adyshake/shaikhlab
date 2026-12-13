@@ -51,6 +51,11 @@
         icon = "album";
       }
       {
+        name = "Spotizerr";
+        url = "spotizerr.adnanshaikh.com";
+        icon = "album";
+      }
+      {
         name = "Prowlarr";
         url = "prowlarr.adnanshaikh.com";
         icon = "radar";
@@ -125,6 +130,10 @@
           {
             name = "Lidarr";
             url = "https://lidarr.adnanshaikh.com";
+          }
+          {
+            name = "Spotizerr";
+            url = "https://spotizerr.adnanshaikh.com";
           }
           {
             name = "Prowlarr";
