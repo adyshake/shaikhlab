@@ -146,7 +146,6 @@ in {
           "radarr.adnanshaikh.com" = serverIP;
           "sonarr.adnanshaikh.com" = serverIP;
           "lidarr.adnanshaikh.com" = serverIP;
-          "spotizerr.adnanshaikh.com" = serverIP;
           "transmission.adnanshaikh.com" = serverIP;
           "listen.adnanshaikh.com" = serverIP;
 

@@ -17,7 +17,6 @@
 
     ./../../services/drive-health.nix # Requires: mxroute-smtp-password (imports ./mail.nix)
     ./../../services/nixarr.nix # Requires: wg.conf, transmission-rpc-credentials
-    ./../../services/spotizerr.nix # Tailscale-only; Spotify login via spotizerr-auth
     ./../../services/isponsorblocktv.nix # Pair TVs with: iSponsorBlockTV setup-cli
     ./../../services/invidious.nix # Tailscale-only website and API
     ./../../services/tailscale.nix # Requires: tailscale-authkey
