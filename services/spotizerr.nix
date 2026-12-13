@@ -1,4 +1,8 @@
-{pkgs, ...}: let
+{
+  config,
+  pkgs,
+  ...
+}: let
   # https://spotizerr-phoenix.readthedocs.io/en/latest/user/getting-started/
   # Compose publishes 7171 and runs Redis with REDIS_PASSWORD. This host
   # binds both to localhost and puts nginx in front, same as the other UIs.
@@ -7,6 +11,9 @@
   downloadsDir = "/data/fun/spotizerr/downloads";
   cacheFile = "${stateDir}/cache";
   envFile = "${stateDir}/env";
+  # Podman looks this name up inside the image, which has no spotizerr
+  # account. The numeric ids are the ones activation already assigned.
+  runAs = "${toString config.users.users.spotizerr.uid}:${toString config.users.groups.spotizerr.gid}";
 
   # Personal-use defaults from upstream .env.example. Auth stays off;
   # the hostname is only in blocky, so it is LAN/Tailscale, not the tunnel.
@@ -37,9 +44,10 @@ in {
   users.users.spotizerr = {
     isSystemUser = true;
     group = "spotizerr";
+    uid = 983;
     extraGroups = ["media"];
   };
-  users.groups.spotizerr = {};
+  users.groups.spotizerr.gid = 973;
   users.groups.media = {};
 
   # Credentials and Redis stay on the persisted root. Music files are
@@ -108,7 +116,7 @@ in {
 
     spotizerr = {
       image = "docker.io/spotizerrphoenix/spotizerr:4.0.17";
-      user = "spotizerr:spotizerr";
+      user = runAs;
       environment = appEnv;
       environmentFiles = [envFile];
       dependsOn = ["spotizerr-redis"];
